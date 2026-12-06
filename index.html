@@ -235,15 +235,35 @@
 
 </body>
 </html>
-<!-- 1. Вставьте это туда, где должен отображаться ID в профиле -->
-<div>Ваш ID: <b id="userId">0000</b></div>
+<!-- 1. Вставьте это внутрь блока профиля (<div id="tab-profile">) -->
+<button id="googleBtn" onclick="googleAuth()" style="width:100%; padding:12px; border-radius:12px; border:none; background:#fff; color:#111; font-weight:700; cursor:pointer; margin:12px 0;">
+  🔵 Войти через Google
+</button>
 
-<!-- 2. Вставьте это перед закрывающим тегом </body> -->
-<script>
-  let myId = localStorage.getItem('user_id');
-  if (!myId) {
-    myId = Math.floor(1000 + Math.random() * 9000);
-    localStorage.setItem('user_id', myId);
-  }
-  document.getElementById('userId').innerText = myId;
+<!-- 2. Вставьте это в самом низу перед </body> -->
+<script type="module">
+  import { initializeApp } from "https://gstatic.com";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://gstatic.com";
+
+  const app = initializeApp({
+    apiKey: "ВАШ_API_KEY",
+    authDomain: "ВАШ_https://firebaseapp.com",
+    projectId: "ВАШ_PROJECT_ID"
+  });
+
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+
+  window.googleAuth = () => auth.currentUser ? signOut(auth) : signInWithPopup(auth, provider);
+
+  onAuthStateChanged(auth, (user) => {
+    const btn = document.getElementById('googleBtn');
+    if (user) {
+      btn.innerText = "Выйти (" + user.email + ")";
+      if (document.getElementById('displayName')) document.getElementById('displayName').innerText = user.displayName;
+      if (document.getElementById('userId')) document.getElementById('userId').innerText = user.uid.slice(0, 6).toUpperCase();
+    } else {
+      btn.innerText = "🔵 Войти через Google";
+    }
+  });
 </script>
