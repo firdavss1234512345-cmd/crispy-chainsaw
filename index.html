@@ -1,1 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FF Shop — Новогоднее пополнение Free Fire</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    
+    /* Новогодний ночной фон */
+    body { 
+      background: radial-gradient(circle at top, #17274d 0%, #090d1a 100%);
+      color: #ffffff; 
+      display: flex; 
+      justify-content: center; 
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
 
+    /* Холст для реалистичного снега */
+    #snow-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none; /* Чтобы снег не мешал нажимать на кнопки */
+      z-index: 999;
+    }
+
+    .app { 
+      width: 100%; 
+      max-width: 440px; 
+      min-height: 100vh; 
+      padding: 16px 16px 90px; 
+      background: linear-gradient(180deg, rgba(22, 34, 66, 0.85) 0%, rgba(13, 18, 36, 0.95) 100%);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 40px rgba(0, 150, 255, 0.12);
+      position: relative;
+      z-index: 1;
+    }
+    
+    /* Шапка с новогодним настроением */
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .logo { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .logo span { color: #ff7a00; }
+    .wallet-badge { background: rgba(26, 36, 64, 0.9); border: 1px solid #385185; padding: 6px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 0 10px rgba(122, 162, 255, 0.15); }
+
+    /* Рейтинг */
+    .rating-bar { background: rgba(22, 30, 54, 0.85); border: 1px solid #2b3c66; padding: 10px 14px; border-radius: 12px; font-size: 13px; color: #c4d0f0; display: flex; justify-content: space-between; margin-bottom: 16px; }
+    .rating-bar b { color: #ffd000; }
+
+    /* Блок баланса */
+    .balance-card { background: rgba(22, 30, 54, 0.85); border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border: 1px solid #2b3c66; }
+    .btn-topup { background: #263761; color: #8ab4ff; border: none; padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer; }
+
+    /* Поле ввода UID */
+    .section-title { font-size: 18px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .uid-box { background: rgba(22, 30, 54, 0.85); padding: 14px; border-radius: 14px; margin-bottom: 20px; border: 1px solid #2b3c66; }
+    .uid-input { width: 100%; background: #0c1224; border: 1px solid #35497a; color: #fff; padding: 12px; border-radius: 10px; font-size: 15px; outline: none; margin-top: 8px; }
+    .uid-input:focus { border-color: #60a5fa; box-shadow: 0 0 8px rgba(96, 165, 250, 0.3); }
+
+    /* Сетка пакетов алмазов */
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+    .pack { background: rgba(22, 30, 54, 0.85); border: 2px solid #2b3c66; border-radius: 16px; padding: 14px; text-align: center; cursor: pointer; transition: 0.2s; position: relative; }
+    .pack.active { border-color: #ff7a00; background: rgba(36, 44, 77, 0.95); box-shadow: 0 0 15px rgba(255, 122, 0, 0.25); }
+    .badge-hit { position: absolute; top: -8px; right: 10px; background: linear-gradient(90deg, #ff5500, #ff2a55); font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; }
+    .diamonds { font-size: 17px; font-weight: 700; margin: 8px 0 4px; }
+    .bonus { font-size: 12px; color: #4ade80; margin-bottom: 8px; }
+    .price { background: #1c2645; padding: 6px; border-radius: 8px; font-weight: 700; color: #ffaa00; font-size: 15px; }
+
+    /* Кнопка покупки */
+    .buy-btn { width: 100%; padding: 15px; border-radius: 14px; border: none; background: linear-gradient(90deg, #ff7a00, #ff4500); color: white; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 94, 0, 0.35); }
+
+    /* Нижняя панель */
+    .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 440px; background: rgba(18, 25, 46, 0.95); backdrop-filter: blur(10px); border-top: 1px solid #2b3c66; display: flex; justify-content: space-around; padding: 10px 0; z-index: 10; }
+    .nav-item { text-align: center; font-size: 11px; color: #94a3c9; text-decoration: none; }
+    .nav-item.active { color: #7aa2ff; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<!-- Слой для падающего снега -->
+<canvas id="snow-canvas"></canvas>
+
+<div class="app">
+  <!-- Шапка -->
+  <div class="header">
+    <div class="logo">🎄 FF <span>Shop</span> ❄️</div>
+    <div class="wallet-badge">0,00 смн</div>
+  </div>
+
+  <!-- Отзывы -->
+  <div class="rating-bar">
+    <span><b>★ 5,0</b> 3048 оценок</span>
+    <span>❄️ Мгновенно по UID</span>
+  </div>
+
+  <!-- Баланс -->
+  <div class="balance-card">
+    <span style="font-size: 14px; color: #c4d0f0;">Баланс: <b style="color:#fff">0,00 смн.</b></span>
+    <button class="btn-topup" onclick="alert('Переход к пополнению баланса')">+ Пополнить</button>
+  </div>
+
+  <!-- Ввод ID игрока -->
+  <div class="uid-box">
+    <label style="font-size: 14px; font-weight: 600;">1. Введите ваш UID из Free Fire</label>
+    <input type="number" id="uid" class="uid-input" placeholder="Например: 1234567890">
+  </div>
+
+  <!-- Выбор алмазов -->
+  <div class="section-title">2. Выберите пакет алмазов 🎁</div>
+  <div class="grid" id="packs">
+    <div class="pack active" onclick="selectPack(this, '100 + 10 алмазов', '11 смн')">
+      <div class="diamonds">💎 100</div>
+      <div class="bonus">+10 бонус</div>
+      <div class="price">11 смн</div>
+    </div>
+    <div class="pack" onclick="selectPack(this, '310 + 31 алмазов', '33 смн')">
+      <div class="badge-hit">ХИТ</div>
+      <div class="diamonds">💎 310</div>
+      <div class="bonus">+31 бонус</div>
+      <div class="price">33 смн</div>
+    </div>
+    <div class="pack" onclick="selectPack(this, '520 + 52 алмазов', '54 смн')">
+      <div class="diamonds">💎 520</div>
+      <div class="bonus">+52 бонус</div>
+      <div class="price">54 смн</div>
+    </div>
+    <div class="pack" onclick="selectPack(this, '1060 + 106 алмазов', '108 смн')">
+      <div class="diamonds">💎 1060</div>
+      <div class="bonus">+106 бонус</div>
+      <div class="price">108 смн</div>
+    </div>
+    <div class="pack" onclick="selectPack(this, 'Ваучер на неделю', '22 смн')">
+      <div class="diamonds">🎟 Неделя</div>
+      <div class="bonus">Ваучер</div>
+      <div class="price">22 смн</div>
+    </div>
+    <div class="pack" onclick="selectPack(this, 'Ваучер на месяц', '105 смн')">
+      <div class="diamonds">👑 Месяц</div>
+      <div class="bonus">Ваучер</div>
+      <div class="price">105 смн</div>
+    </div>
+  </div>
+
+  <button class="buy-btn" onclick="order()">Купить сейчас ❄️</button>
+
+  <!-- Нижняя панель -->
+  <div class="bottom-nav">
+    <a href="#" class="nav-item active">🏠<br>Главная</a>
+    <a href="#packs" class="nav-item">💎<br>Алмазы</a>
+    <a href="https://t.me" class="nav-item">💬<br>Чат / Поддержка</a>
+    <a href="#" class="nav-item">👤<br>Профиль</a>
+  </div>
+</div>
+
+<script>
+  // Логика выбора и заказа
+  let selectedPack = '100 + 10 алмазов';
+  let selectedPrice = '11 смн';
+
+  function selectPack(el, pack, price) {
+    document.querySelectorAll('.pack').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    selectedPack = pack;
+    selectedPrice = price;
+  }
+
+  function order() {
+    const uid = document.getElementById('uid').value.trim();
+    if (!uid) {
+      alert('Пожалуйста, введите ваш UID из Free Fire!');
+      return;
+    }
+    const text = encodeURIComponent(`Заказ Free Fire:\nUID: ${uid}\nПакет: ${selectedPack}\nСумма: ${selectedPrice}`);
+    // Замените ваш_логин на ваш ник в Telegram без @
+    window.open(`https://t.me{text}`, '_blank');
+  }
+
+  // Реалистичный снегопад на Canvas
+  const canvas = document.getElementById('snow-canvas');
+  const ctx = canvas.getContext('2d');
+  let width = canvas.width = window.innerWidth;
+  let height = canvas.height = window.innerHeight;
+
+  window.addEventListener('resize', () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  });
+
+  const flakes = [];
+  const flakeCount = 75; // Количество снежинок
+
+  for (let i = 0; i < flakeCount; i++) {
+    flakes.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: Math.random() * 3 + 1, // Размер снежинки
+      speedY: Math.random() * 1 + 0.4, // Скорость падения
+      speedX: Math.random() * 0.6 - 0.3, // Лёгкий ветер
+      opacity: Math.random() * 0.6 + 0.2,
+      sway: Math.random() * Math.PI * 2
+    });
+  }
+
+  function drawSnow() {
+    ctx.clearRect(0, 0, width, height);
+    for (let f of flakes) {
+      ctx.beginPath();
+      // Мягкое свечение снежинок
+      const gradient = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+      gradient.addColorStop(0, `rgba(255, 255, 255, ${f.opacity})`);
+      gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = gradient;
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      f.sway += 0.02;
+      f.y += f.speedY;
+      f.x += f.speedX + Math.sin(f.sway) * 0.3;
+
+      if (f.y > height) {
+        f.y = -5;
+        f.x = Math.random() * width;
+      }
+      if (f.x > width) f.x = 0;
+      if (f.x < 0) f.x = width;
+    }
+    requestAnimationFrame(drawSnow);
+  }
+
+  drawSnow();
+</script>
+
+</body>
+</html>
