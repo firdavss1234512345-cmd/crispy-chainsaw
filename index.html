@@ -235,3 +235,15 @@
 
 </body>
 </html>
+<!-- 1. Вставьте это туда, где должен отображаться ID в профиле -->
+<div>Ваш ID: <b id="userId">0000</b></div>
+
+<!-- 2. Вставьте это перед закрывающим тегом </body> -->
+<script>
+  let myId = localStorage.getItem('user_id');
+  if (!myId) {
+    myId = Math.floor(1000 + Math.random() * 9000);
+    localStorage.setItem('user_id', myId);
+  }
+  document.getElementById('userId').innerText = myId;
+</script>
